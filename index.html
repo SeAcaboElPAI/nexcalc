@@ -1,0 +1,2029 @@
+```html
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NexusCalc — Calculadora Científica, Financiera y de Programación</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --bg-0: #0a0e1a;
+    --bg-1: #0f1424;
+    --bg-2: #151b2e;
+    --bg-3: #1c2440;
+    --border: #263056;
+    --accent: #4f8cff;
+    --accent-2: #7c5cff;
+    --ok: #22d3a8;
+    --warn: #f5a524;
+    --err: #ff5c7c;
+    --text: #e6ecff;
+    --muted: #8892b8;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: radial-gradient(1200px 700px at 10% -10%, #1a2247 0%, transparent 60%),
+                radial-gradient(1000px 600px at 110% 10%, #2a1a4a 0%, transparent 55%),
+                var(--bg-0);
+    color: var(--text);
+    font-family: 'Inter', system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .glass {
+    background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0.01));
+    border: 1px solid var(--border);
+    backdrop-filter: blur(8px);
+  }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    padding: 10px 12px; border-radius: 10px;
+    background: linear-gradient(180deg, #1a2140, #141a33);
+    border: 1px solid #2a345f; color: var(--text);
+    font-weight: 500; font-size: 14px;
+    cursor: pointer; transition: all .15s ease;
+    user-select: none;
+  }
+  .btn:hover { background: linear-gradient(180deg, #232b52, #1a2244); border-color: #3a4a85; }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary { background: linear-gradient(180deg, #4f8cff, #3a6fe0); border-color: #5a8cff; color: #fff; }
+  .btn.primary:hover { background: linear-gradient(180deg, #6aa0ff, #4a7fee); }
+  .btn.accent { background: linear-gradient(180deg, #7c5cff, #5b3fe0); border-color: #8a6cff; color: #fff; }
+  .btn.ok { background: linear-gradient(180deg, #22d3a8, #17a987); border-color: #2ee0b8; color: #04201a; font-weight: 700; }
+  .btn.warn { background: linear-gradient(180deg, #f5a524, #d68a10); border-color: #ffb84a; color: #2a1a00; }
+  .btn.danger { background: linear-gradient(180deg, #ff5c7c, #d83a5a); border-color: #ff7090; color: #fff; }
+  .btn.ghost { background: transparent; border-color: #2a345f; }
+  .btn.sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+  .btn.wide { width: 100%; }
+  .tab {
+    padding: 10px 16px; border-radius: 10px 10px 0 0;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid transparent; border-bottom: none;
+    color: var(--muted); cursor: pointer; font-weight: 500;
+    transition: all .15s ease;
+  }
+  .tab:hover { color: var(--text); }
+  .tab.active {
+    background: linear-gradient(180deg, #1a2244, #141a33);
+    border-color: var(--border);
+    color: var(--text);
+    box-shadow: inset 0 2px 0 var(--accent);
+  }
+  .display {
+    background: #0b1022;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    min-height: 90px;
+    overflow-x: auto;
+  }
+  .expr { color: var(--muted); font-size: 14px; min-height: 18px; word-break: break-all; }
+  .result { color: var(--text); font-size: 28px; font-weight: 600; text-align: right; word-break: break-all; }
+  .input {
+    background: #0b1022; border: 1px solid var(--border); color: var(--text);
+    padding: 8px 10px; border-radius: 8px; font-family: 'JetBrains Mono', monospace;
+    width: 100%; font-size: 14px;
+  }
+  .input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(79,140,255,0.2); }
+  .label { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+  .card {
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.005));
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+  }
+  .grid-pad { display: grid; gap: 8px; }
+  .keypad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+  .keypad .btn { padding: 12px 6px; font-size: 14px; }
+  .hist-item {
+    padding: 8px 10px; border-radius: 8px; cursor: pointer;
+    border: 1px solid transparent; transition: all .15s ease;
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+  }
+  .hist-item:hover { background: rgba(79,140,255,0.08); border-color: var(--border); }
+  .hist-expr { color: var(--muted); }
+  .hist-res { color: var(--text); font-weight: 600; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.04em;
+    background: rgba(79,140,255,0.12); color: var(--accent);
+    border: 1px solid rgba(79,140,255,0.3);
+  }
+  .badge.ok { background: rgba(34,211,168,0.12); color: var(--ok); border-color: rgba(34,211,168,0.3); }
+  .badge.warn { background: rgba(245,165,36,0.12); color: var(--warn); border-color: rgba(245,165,36,0.3); }
+  .chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 4px 10px; border-radius: 999px;
+    background: rgba(255,255,255,0.04); border: 1px solid var(--border);
+    font-size: 12px; color: var(--muted); cursor: pointer;
+  }
+  .chip.active { background: rgba(79,140,255,0.15); color: var(--text); border-color: var(--accent); }
+  .scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+  .scroll::-webkit-scrollbar-thumb { background: #2a345f; border-radius: 4px; }
+  .scroll::-webkit-scrollbar-track { background: transparent; }
+  .bit-cell {
+    font-family: 'JetBrains Mono', monospace;
+    padding: 2px 0; font-size: 11px;
+    text-align: center;
+    border-radius: 3px;
+    transition: all .1s;
+  }
+  .bit-1 { color: #7c5cff; background: rgba(124,92,255,0.1); }
+  .bit-0 { color: #4a5578; }
+  .bit-nibble-sep { width: 6px; }
+  .matrix-cell {
+    background: #0b1022; border: 1px solid var(--border);
+    color: var(--text); padding: 6px; text-align: center;
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    border-radius: 6px; width: 100%;
+  }
+  .matrix-cell:focus { outline: none; border-color: var(--accent); }
+  .fn-row { display: grid; grid-template-columns: 24px 1fr 80px 40px; gap: 8px; align-items: center; }
+  .color-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.2); }
+  canvas { display: block; }
+  .toast {
+    position: fixed; bottom: 24px; right: 24px;
+    background: #141a33; border: 1px solid var(--border);
+    padding: 12px 18px; border-radius: 10px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    z-index: 9999; animation: slideIn .25s ease;
+  }
+  @keyframes slideIn { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .divider { height: 1px; background: var(--border); margin: 12px 0; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+  .grid-mem { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+  details > summary { list-style: none; cursor: pointer; }
+  details > summary::-webkit-details-marker { display: none; }
+  .panel-title { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: 0.04em; }
+  .err-box { color: var(--err); background: rgba(255,92,124,0.08); border: 1px solid rgba(255,92,124,0.3); padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+  .ok-box { color: var(--ok); background: rgba(34,211,168,0.08); border: 1px solid rgba(34,211,168,0.3); padding: 8px 10px; border-radius: 8px; font-size: 13px; }
+  .logo {
+    background: linear-gradient(135deg, #4f8cff 0%, #7c5cff 50%, #ff5c7c 100%);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    font-weight: 800; letter-spacing: -0.02em;
+  }
+</style>
+</head>
+<body>
+
+<div class="max-w-[1400px] mx-auto p-4 md:p-6">
+  <!-- Header -->
+  <header class="flex items-center justify-between mb-5">
+    <div class="flex items-center gap-3">
+      <div class="w-10 h-10 rounded-xl" style="background: linear-gradient(135deg,#4f8cff,#7c5cff,#ff5c7c); display:flex; align-items:center; justify-content:center; font-weight:800; color:white;">∑</div>
+      <div>
+        <div class="logo text-2xl">NexusCalc</div>
+        <div class="text-xs" style="color:var(--muted)">Scientific · Financial · Programmer Lab</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-2">
+      <span class="badge" id="angleBadge">RAD</span>
+      <span class="badge ok" id="statusBadge">READY</span>
+    </div>
+  </header>
+
+  <!-- Tabs -->
+  <div class="flex gap-1 flex-wrap border-b border-[var(--border)]">
+    <div class="tab active" data-tab="sci">🧪 Científica</div>
+    <div class="tab" data-tab="calc">∫ Cálculo</div>
+    <div class="tab" data-tab="mat">▦ Matrices</div>
+    <div class="tab" data-tab="graph">📈 Gráfico</div>
+    <div class="tab" data-tab="prog">💻 Programador</div>
+    <div class="tab" data-tab="fin">💰 Finanzas</div>
+    <div class="tab" data-tab="hist">🕘 Historial</div>
+  </div>
+
+  <!-- Main grid -->
+  <div class="grid grid-cols-1 lg:grid-cols-[1fr_340px] gap-4 mt-4">
+
+    <!-- Left: Panels -->
+    <div class="min-w-0">
+
+      <!-- SCIENTIFIC -->
+      <section id="panel-sci" class="panel">
+        <div class="card">
+          <div class="display mb-3">
+            <div class="expr mono" id="sciExpr">&nbsp;</div>
+            <div class="result mono" id="sciResult">0</div>
+          </div>
+
+          <!-- Angle mode + memory -->
+          <div class="flex flex-wrap gap-2 mb-3 items-center">
+            <div class="flex gap-1">
+              <button class="chip active" data-angle="RAD">RAD</button>
+              <button class="chip" data-angle="DEG">DEG</button>
+              <button class="chip" data-angle="GRAD">GRAD</button>
+            </div>
+            <div class="divider" style="height:20px;width:1px;background:var(--border);margin:0 4px"></div>
+            <div class="grid-mem flex-1" style="grid-template-columns: repeat(5, minmax(0,1fr));">
+              <button class="chip" data-mem="A">A=<span id="memA">0</span></button>
+              <button class="chip" data-mem="B">B=<span id="memB">0</span></button>
+              <button class="chip" data-mem="C">C=<span id="memC">0</span></button>
+              <button class="chip" data-mem="X">X=<span id="memX">0</span></button>
+              <button class="chip" data-mem="Y">Y=<span id="memY">0</span></button>
+            </div>
+          </div>
+
+          <!-- Keypad -->
+          <div class="keypad">
+            <button class="btn" data-ins="sin(">sin</button>
+            <button class="btn" data-ins="cos(">cos</button>
+            <button class="btn" data-ins="tan(">tan</button>
+            <button class="btn" data-ins="log(">log₁₀</button>
+            <button class="btn" data-ins="ln(">ln</button>
+            <button class="btn" data-ins="^">xⁿ</button>
+
+            <button class="btn" data-ins="asin(">sin⁻¹</button>
+            <button class="btn" data-ins="acos(">cos⁻¹</button>
+            <button class="btn" data-ins="atan(">tan⁻¹</button>
+            <button class="btn" data-ins="log2(">log₂</button>
+            <button class="btn" data-ins="sqrt(">√</button>
+            <button class="btn" data-ins="cbrt(">∛</button>
+
+            <button class="btn" data-ins="sinh(">sinh</button>
+            <button class="btn" data-ins="cosh(">cosh</button>
+            <button class="btn" data-ins="tanh(">tanh</button>
+            <button class="btn" data-ins="exp(">eˣ</button>
+            <button class="btn" data-ins="abs(">|x|</button>
+            <button class="btn" data-ins="!">n!</button>
+
+            <button class="btn" data-ins="(">(</button>
+            <button class="btn" data-ins=")">)</button>
+            <button class="btn" data-ins="pi">π</button>
+            <button class="btn" data-ins="e">e</button>
+            <button class="btn" data-ins="phi">φ</button>
+            <button class="btn" data-ins="i">i</button>
+
+            <button class="btn" data-ins="7">7</button>
+            <button class="btn" data-ins="8">8</button>
+            <button class="btn" data-ins="9">9</button>
+            <button class="btn danger" data-action="clear">AC</button>
+            <button class="btn warn" data-action="back">⌫</button>
+            <button class="btn" data-ins="/">÷</button>
+
+            <button class="btn" data-ins="4">4</button>
+            <button class="btn" data-ins="5">5</button>
+            <button class="btn" data-ins="6">6</button>
+            <button class="btn" data-ins="*">×</button>
+            <button class="btn" data-ins="%">mod</button>
+            <button class="btn" data-ins="-">−</button>
+
+            <button class="btn" data-ins="1">1</button>
+            <button class="btn" data-ins="2">2</button>
+            <button class="btn" data-ins="3">3</button>
+            <button class="btn" data-ins="nCr">nCr</button>
+            <button class="btn" data-ins="nPr">nPr</button>
+            <button class="btn" data-ins="+">+</button>
+
+            <button class="btn" data-ins="0">0</button>
+            <button class="btn" data-ins=".">.</button>
+            <button class="btn" data-ins="E">E</button>
+            <button class="btn" data-ins="A">A</button>
+            <button class="btn" data-ins="B">B</button>
+            <button class="btn primary" data-action="equals">=</button>
+          </div>
+
+          <!-- Quick store / recall -->
+          <div class="flex gap-2 mt-3 flex-wrap">
+            <button class="btn sm ghost" data-memact="store">M→</button>
+            <button class="btn sm ghost" data-memact="recall">→M</button>
+            <button class="btn sm ghost" data-memact="add">M+</button>
+            <button class="btn sm ghost" data-memact="clear">MC</button>
+            <select id="memSelect" class="input" style="width:auto">
+              <option value="A">A</option><option value="B">B</option><option value="C">C</option>
+              <option value="X">X</option><option value="Y">Y</option>
+            </select>
+            <div class="flex-1"></div>
+            <span class="text-xs" style="color:var(--muted)">Ans = <span id="lastAns" class="mono" style="color:var(--text)">0</span></span>
+          </div>
+        </div>
+
+        <!-- Expression input -->
+        <div class="card mt-3">
+          <div class="label">Expresión libre</div>
+          <div class="flex gap-2">
+            <input id="sciInput" class="input mono" placeholder="ej: 2*sin(pi/4) + sqrt(3^2+4^2)" />
+            <button class="btn primary" id="sciEval">Evaluar</button>
+          </div>
+          <div class="flex gap-2 mt-2 flex-wrap">
+            <button class="chip" data-sample="factorial(20)">20!</button>
+            <button class="chip" data-sample="nCr(10,3)">10C3</button>
+            <button class="chip" data-sample="nPr(10,3)">10P3</button>
+            <button class="chip" data-sample="(3+4*i)*(1-2*i)">complejos</button>
+            <button class="chip" data-sample="log(8,2)">log₂(8)</button>
+            <button class="chip" data-sample="asin(0.5)">asin(0.5)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- CALCULUS -->
+      <section id="panel-calc" class="panel hidden">
+        <div class="grid md:grid-cols-2 gap-3">
+          <div class="card">
+            <div class="panel-title mb-2">Derivada numérica</div>
+            <div class="label">f(x)</div>
+            <input id="derivFn" class="input mono" value="x^3 - 2*x^2 + x" />
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div><div class="label">x₀</div><input id="derivX" class="input mono" value="2" /></div>
+              <div><div class="label">Orden</div>
+                <select id="derivOrder" class="input">
+                  <option value="1">f'(x) — primera</option>
+                  <option value="2">f''(x) — segunda</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn primary wide mt-3" id="derivBtn">Calcular derivada</button>
+            <div id="derivOut" class="mt-3"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-title mb-2">Integral definida (Simpson compuesto)</div>
+            <div class="label">f(x)</div>
+            <input id="intFn" class="input mono" value="sin(x)" />
+            <div class="grid grid-cols-3 gap-2 mt-2">
+              <div><div class="label">a</div><input id="intA" class="input mono" value="0" /></div>
+              <div><div class="label">b</div><input id="intB" class="input mono" value="pi" /></div>
+              <div><div class="label">n (par)</div><input id="intN" class="input mono" value="1000" /></div>
+            </div>
+            <button class="btn primary wide mt-3" id="intBtn">Calcular integral</button>
+            <div id="intOut" class="mt-3"></div>
+          </div>
+
+          <div class="card md:col-span-2">
+            <div class="panel-title mb-2">Raíces — Newton-Raphson</div>
+            <div class="label">f(x) = 0</div>
+            <input id="rootFn" class="input mono" value="x^3 - x - 2" />
+            <div class="grid grid-cols-3 gap-2 mt-2">
+              <div><div class="label">x₀ inicial</div><input id="rootX" class="input mono" value="1.5" /></div>
+              <div><div class="label">Tolerancia</div><input id="rootTol" class="input mono" value="1e-10" /></div>
+              <div><div class="label">Máx iter</div><input id="rootMax" class="input mono" value="100" /></div>
+            </div>
+            <button class="btn primary wide mt-3" id="rootBtn">Encontrar raíz</button>
+            <div id="rootOut" class="mt-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- MATRICES -->
+      <section id="panel-mat" class="panel hidden">
+        <div class="card">
+          <div class="flex flex-wrap gap-3 items-end">
+            <div>
+              <div class="label">Matriz A (m×n)</div>
+              <div class="flex gap-2">
+                <select id="matAR" class="input" style="width:auto">
+                  <option>1</option><option>2</option><option selected>3</option><option>4</option>
+                </select>
+                <span class="text-sm self-center">×</span>
+                <select id="matAC" class="input" style="width:auto">
+                  <option>1</option><option>2</option><option selected>3</option><option>4</option>
+                </select>
+              </div>
+            </div>
+            <div>
+              <div class="label">Matriz B (m×n)</div>
+              <div class="flex gap-2">
+                <select id="matBR" class="input" style="width:auto">
+                  <option>1</option><option>2</option><option selected>3</option><option>4</option>
+                </select>
+                <span class="text-sm self-center">×</span>
+                <select id="matBC" class="input" style="width:auto">
+                  <option>1</option><option>2</option><option selected>3</option><option>4</option>
+                </select>
+              </div>
+            </div>
+            <button class="btn" id="matBuild">Construir</button>
+            <button class="btn ghost" id="matRandom">Aleatoria</button>
+            <button class="btn ghost" id="matIdentity">Identidad</button>
+          </div>
+
+          <div class="grid md:grid-cols-2 gap-4 mt-4">
+            <div>
+              <div class="label">Matriz A</div>
+              <div id="matAGrid" class="grid gap-1"></div>
+            </div>
+            <div>
+              <div class="label">Matriz B</div>
+              <div id="matBGrid" class="grid gap-1"></div>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="flex flex-wrap gap-2">
+            <button class="btn" data-matop="add">A + B</button>
+            <button class="btn" data-matop="sub">A − B</button>
+            <button class="btn" data-matop="mul">A × B</button>
+            <button class="btn" data-matop="scalarA">k·A</button>
+            <button class="btn" data-matop="transA">Aᵀ</button>
+            <button class="btn" data-matop="transB">Bᵀ</button>
+            <button class="btn accent" data-matop="detA">det(A)</button>
+            <button class="btn accent" data-matop="detB">det(B)</button>
+            <button class="btn ok" data-matop="invA">A⁻¹</button>
+            <button class="btn ok" data-matop="invB">B⁻¹</button>
+            <button class="btn primary" data-matop="solve">Resolver Ax = b</button>
+          </div>
+          <div class="mt-2 text-xs" style="color:var(--muted)">Para Ax=b, use la última columna de B como vector b.</div>
+
+          <div id="matOut" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- GRAPH -->
+      <section id="panel-graph" class="panel hidden">
+        <div class="card">
+          <div class="flex flex-wrap gap-2 items-center mb-3">
+            <div class="panel-title">Funciones</div>
+            <button class="btn sm" id="addFn">+ Añadir</button>
+            <button class="btn sm ghost" id="resetView">Reset vista</button>
+            <button class="btn sm ghost" id="toggleGrid">Grid</button>
+            <button class="btn sm ghost" id="findIntersections">Cortes</button>
+            <div class="flex-1"></div>
+            <span class="text-xs mono" style="color:var(--muted)" id="cursorInfo">x: — y: —</span>
+          </div>
+          <div id="fnList" class="flex flex-col gap-2 mb-3"></div>
+          <div class="relative" style="background:#070b18; border:1px solid var(--border); border-radius:12px; overflow:hidden;">
+            <canvas id="graphCanvas" width="900" height="520"></canvas>
+          </div>
+          <div class="text-xs mt-2" style="color:var(--muted)">Arrastra para desplazar · Rueda para zoom · Doble clic para centrar.</div>
+          <div id="intersectionsOut" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- PROGRAMMER -->
+      <section id="panel-prog" class="panel hidden">
+        <div class="card">
+          <div class="flex flex-wrap gap-2 mb-3">
+            <div class="flex gap-1">
+              <button class="chip active" data-base="DEC">DEC</button>
+              <button class="chip" data-base="HEX">HEX</button>
+              <button class="chip" data-base="OCT">OCT</button>
+              <button class="chip" data-base="BIN">BIN</button>
+            </div>
+            <div class="flex-1"></div>
+            <span class="text-xs" style="color:var(--muted)">64-bit signed</span>
+          </div>
+
+          <div class="label">Valor</div>
+          <input id="progInput" class="input mono" value="255" />
+
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2 mt-3">
+            <div class="p-2 rounded-lg" style="background:#0b1022; border:1px solid var(--border)">
+              <div class="text-xs" style="color:var(--muted)">DEC</div>
+              <div class="mono" id="outDec">255</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:#0b1022; border:1px solid var(--border)">
+              <div class="text-xs" style="color:var(--muted)">HEX</div>
+              <div class="mono" id="outHex">FF</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:#0b1022; border:1px solid var(--border)">
+              <div class="text-xs" style="color:var(--muted)">OCT</div>
+              <div class="mono" id="outOct">377</div>
+            </div>
+            <div class="p-2 rounded-lg" style="background:#0b1022; border:1px solid var(--border)">
+              <div class="text-xs" style="color:var(--muted)">BIN</div>
+              <div class="mono text-xs break-all" id="outBin">11111111</div>
+            </div>
+          </div>
+
+          <div class="label mt-3">Representación de bits (64)</div>
+          <div id="bitView" class="p-2 rounded-lg flex flex-wrap" style="background:#0b1022; border:1px solid var(--border); font-family:'JetBrains Mono',monospace;"></div>
+
+          <div class="divider"></div>
+
+          <div class="panel-title mb-2">Operaciones bit a bit</div>
+          <div class="grid md:grid-cols-2 gap-3">
+            <div>
+              <div class="label">Operando B</div>
+              <input id="progB" class="input mono" value="170" />
+            </div>
+            <div class="flex flex-wrap gap-2 items-end">
+              <button class="btn" data-bitop="and">AND</button>
+              <button class="btn" data-bitop="or">OR</button>
+              <button class="btn" data-bitop="xor">XOR</button>
+              <button class="btn" data-bitop="not">NOT A</button>
+              <button class="btn" data-bitop="nand">NAND</button>
+              <button class="btn" data-bitop="nor">NOR</button>
+              <button class="btn" data-bitop="shl">A &lt;&lt; B</button>
+              <button class="btn" data-bitop="shr">A &gt;&gt; B</button>
+            </div>
+          </div>
+          <div id="progOut" class="mt-3"></div>
+        </div>
+      </section>
+
+      <!-- FINANCE -->
+      <section id="panel-fin" class="panel hidden">
+        <div class="grid md:grid-cols-2 gap-3">
+          <div class="card">
+            <div class="panel-title mb-2">Interés compuesto</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><div class="label">Capital (P)</div><input id="finP" class="input mono" value="10000" /></div>
+              <div><div class="label">Tasa anual (%)</div><input id="finR" class="input mono" value="5" /></div>
+              <div><div class="label">Años (t)</div><input id="finT" class="input mono" value="10" /></div>
+              <div><div class="label">Capitalizaciones/año (n)</div><input id="finN" class="input mono" value="12" /></div>
+              <div class="col-span-2"><div class="label">Aportación periódica</div><input id="finPmt" class="input mono" value="0" /></div>
+            </div>
+            <button class="btn primary wide mt-3" id="finCompound">Calcular</button>
+            <div id="finCompoundOut" class="mt-3"></div>
+          </div>
+
+          <div class="card">
+            <div class="panel-title mb-2">Préstamo (amortización)</div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><div class="label">Monto</div><input id="loanP" class="input mono" value="200000" /></div>
+              <div><div class="label">Tasa anual (%)</div><input id="loanR" class="input mono" value="6.5" /></div>
+              <div><div class="label">Años</div><input id="loanT" class="input mono" value="20" /></div>
+              <div><div class="label">Pagos/año</div><input id="loanN" class="input mono" value="12" /></div>
+            </div>
+            <button class="btn primary wide mt-3" id="loanBtn">Calcular cuota</button>
+            <div id="loanOut" class="mt-3"></div>
+          </div>
+
+          <div class="card md:col-span-2">
+            <div class="panel-title mb-2">VAN · TIR · Payback</div>
+            <div class="label">Flujos de caja (separados por coma, el primero es la inversión)</div>
+            <input id="cfFlows" class="input mono" value="-10000, 3000, 4000, 5000, 3500" />
+            <div class="grid grid-cols-2 gap-2 mt-2">
+              <div><div class="label">Tasa descuento (%)</div><input id="cfRate" class="input mono" value="8" /></div>
+              <div><div class="label">&nbsp;</div><button class="btn primary wide" id="cfBtn">Calcular</button></div>
+            </div>
+            <div id="cfOut" class="mt-3"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- HISTORY -->
+      <section id="panel-hist" class="panel hidden">
+        <div class="card">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="panel-title">Historial de operaciones</div>
+            <div class="flex-1"></div>
+            <button class="btn sm ghost" id="histExport">Exportar</button>
+            <button class="btn sm danger" id="histClear">Limpiar</button>
+          </div>
+          <div id="histList" class="flex flex-col gap-1 max-h-[600px] overflow-y-auto scroll"></div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- Right: sidebar -->
+    <aside class="flex flex-col gap-3">
+      <div class="card">
+        <div class="panel-title mb-2">Variables de memoria</div>
+        <div class="flex flex-col gap-2">
+          <div class="flex items-center gap-2"><span class="badge">A</span><input class="input mono" data-var="A" value="0" /></div>
+          <div class="flex items-center gap-2"><span class="badge">B</span><input class="input mono" data-var="B" value="0" /></div>
+          <div class="flex items-center gap-2"><span class="badge">C</span><input class="input mono" data-var="C" value="0" /></div>
+          <div class="flex items-center gap-2"><span class="badge">X</span><input class="input mono" data-var="X" value="0" /></div>
+          <div class="flex items-center gap-2"><span class="badge">Y</span><input class="input mono" data-var="Y" value="0" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title mb-2">Constantes</div>
+        <div class="grid grid-cols-2 gap-2 text-xs mono">
+          <div class="p-2 rounded" style="background:#0b1022;border:1px solid var(--border)">π = <span id="cPi">3.14159265</span></div>
+          <div class="p-2 rounded" style="background:#0b1022;border:1px solid var(--border)">e = <span id="cE">2.71828182</span></div>
+          <div class="p-2 rounded" style="background:#0b1022;border:1px solid var(--border)">φ = <span id="cPhi">1.61803398</span></div>
+          <div class="p-2 rounded" style="background:#0b1022;border:1px solid var(--border)">√2 = <span id="cS2">1.41421356</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title mb-2">Último resultado</div>
+        <div class="mono text-lg" id="sideLast">0</div>
+        <div class="text-xs mt-1" style="color:var(--muted)">Úsalo como <span class="mono">Ans</span> en expresiones.</div>
+      </div>
+
+      <div class="card">
+        <div class="panel-title mb-2">Atajos</div>
+        <div class="text-xs flex flex-col gap-1" style="color:var(--muted)">
+          <div><span class="mono">Enter</span> — Evaluar</div>
+          <div><span class="mono">Esc</span> — Limpiar</div>
+          <div><span class="mono">Backspace</span> — Borrar</div>
+          <div><span class="mono">Ans</span> — último resultado</div>
+        </div>
+      </div>
+    </aside>
+
+  </div>
+
+  <footer class="text-center text-xs mt-6" style="color:var(--muted)">
+    NexusCalc · Motor matemático propio · Shunting-yard · Canvas nativo · © 2026
+  </footer>
+</div>
+
+<script>
+/* =========================================================
+   NexusCalc — Motor matemático propio
+   ========================================================= */
+
+/** @type {{A:number,B:number,C:number,X:number,Y:number}} */
+const VARS = { A: 0, B: 0, C: 0, X: 0, Y: 0 };
+let ANGLE_MODE = 'RAD'; // RAD | DEG | GRAD
+let LAST_ANS = 0;
+
+const HISTORY = JSON.parse(localStorage.getItem('nexushist') || '[]');
+
+/* ---------- Utilidades ---------- */
+const toRad = (x) => ANGLE_MODE === 'DEG' ? x * Math.PI / 180
+               : ANGLE_MODE === 'GRAD' ? x * Math.PI / 200
+               : x;
+const fromRad = (x) => ANGLE_MODE === 'DEG' ? x * 180 / Math.PI
+                : ANGLE_MODE === 'GRAD' ? x * 200 / Math.PI
+                : x;
+
+const PHI = (1 + Math.sqrt(5)) / 2;
+const CONSTS = { pi: Math.PI, e: Math.E, phi: PHI };
+
+/* ---------- Números complejos ---------- */
+class C {
+  /** @param {number} re @param {number} im */
+  constructor(re = 0, im = 0) { this.re = re; this.im = im; }
+  static from(v) {
+    if (v instanceof C) return v;
+    if (typeof v === 'number') return new C(v, 0);
+    if (typeof v === 'string') return parseComplex(v);
+    return new C(0, 0);
+  }
+  add(o) { o = C.from(o); return new C(this.re + o.re, this.im + o.im); }
+  sub(o) { o = C.from(o); return new C(this.re - o.re, this.im - o.im); }
+  mul(o) { o = C.from(o); return new C(this.re*o.re - this.im*o.im, this.re*o.im + this.im*o.re); }
+  div(o) {
+    o = C.from(o);
+    const d = o.re*o.re + o.im*o.im;
+    if (d === 0) throw new Error('División por cero');
+    return new C((this.re*o.re + this.im*o.im)/d, (this.im*o.re - this.re*o.im)/d);
+  }
+  pow(o) {
+    o = C.from(o);
+    if (this.im === 0 && o.im === 0 && this.re >= 0) {
+      return new C(Math.pow(this.re, o.re), 0);
+    }
+    const r = Math.hypot(this.re, this.im);
+    const t = Math.atan2(this.im, this.re);
+    const lnR = Math.log(r);
+    // (re^it)^o = exp(o * (ln r + i t))
+    const a = o.re * lnR - o.im * t;
+    const b = o.re * t + o.im * lnR;
+    const ea = Math.exp(a);
+    return new C(ea * Math.cos(b), ea * Math.sin(b));
+  }
+  neg() { return new C(-this.re, -this.im); }
+  abs() { return Math.hypot(this.re, this.im); }
+  arg() { return Math.atan2(this.im, this.re); }
+  conj() { return new C(this.re, -this.im); }
+  isReal() { return Math.abs(this.im) < 1e-12; }
+  toString() {
+    if (Math.abs(this.im) < 1e-12) return fmt(this.re);
+    if (Math.abs(this.re) < 1e-12) return fmt(this.im) + 'i';
+    return fmt(this.re) + (this.im >= 0 ? '+' : '') + fmt(this.im) + 'i';
+  }
+}
+
+function parseComplex(s) {
+  s = String(s).replace(/\s+/g, '');
+  if (s === 'i') return new C(0, 1);
+  if (s === '-i') return new C(0, -1);
+  const m = s.match(/^([+-]?\d*\.?\d+(?:[eE][+-]?\d+)?)(i)?([+-]\d*\.?\d+(?:[eE][+-]?\d+)?)?(i)?$/);
+  if (!m) throw new Error('Complejo inválido: ' + s);
+  let re = 0, im = 0;
+  if (m[2]) re = parseFloat(m[1]);
+  else { re = parseFloat(m[1]); }
+  if (m[3]) im = parseFloat(m[3]);
+  else if (m[4]) im = 1;
+  return new C(re, im);
+}
+
+function fmt(n) {
+  if (!isFinite(n)) return String(n);
+  if (Math.abs(n) < 1e-12) return '0';
+  if (Math.abs(n) >= 1e12 || (Math.abs(n) < 1e-6 && n !== 0)) return n.toExponential(8);
+  return parseFloat(n.toPrecision(12)).toString();
+}
+
+function formatValue(v) {
+  if (v instanceof C) return v.toString();
+  if (typeof v === 'number') return fmt(v);
+  return String(v);
+}
+
+/* ---------- Tokenizer ---------- */
+const TOKEN_TYPES = {
+  NUM: 'NUM', ID: 'ID', OP: 'OP', LP: 'LP', RP: 'RP', COMMA: 'COMMA', FUNC: 'FUNC'
+};
+
+const FUNCTIONS = new Set([
+  'sin','cos','tan','asin','acos','atan',
+  'sinh','cosh','tanh','asinh','acosh','atanh',
+  'log','ln','log2','log10',
+  'sqrt','cbrt','abs','exp','ceil','floor','round','sign',
+  'factorial','gamma','nCr','nPr'
+]);
+
+function tokenize(expr) {
+  const tokens = [];
+  let i = 0;
+  expr = expr.replace(/\s+/g, '');
+  // Reemplazos de conveniencia
+  expr = expr.replace(/π/g, 'pi');
+  expr = expr.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+
+  while (i < expr.length) {
+    const ch = expr[i];
+
+    // Número (incluye notación científica)
+    if (/[0-9.]/.test(ch)) {
+      let num = '';
+      while (i < expr.length && /[0-9.]/.test(expr[i])) { num += expr[i++]; }
+      if (i < expr.length && (expr[i] === 'E' || expr[i] === 'e') && /[0-9+\-]/.test(expr[i+1] || '')) {
+        num += expr[i++];
+        if (expr[i] === '+' || expr[i] === '-') num += expr[i++];
+        while (i < expr.length && /[0-9]/.test(expr[i])) { num += expr[i++]; }
+      }
+      tokens.push({ type: TOKEN_TYPES.NUM, value: parseFloat(num) });
+      continue;
+    }
+
+    // Identificador o función
+    if (/[a-zA-Z_]/.test(ch)) {
+      let id = '';
+      while (i < expr.length && /[a-zA-Z0-9_]/.test(expr[i])) { id += expr[i++]; }
+      if (FUNCTIONS.has(id)) tokens.push({ type: TOKEN_TYPES.FUNC, value: id });
+      else if (id in CONSTS) tokens.push({ type: TOKEN_TYPES.NUM, value: CONSTS[id] });
+      else if (id === 'i') tokens.push({ type: 'IMAG', value: new C(0, 1) });
+      else if (id === 'Ans') tokens.push({ type: TOKEN_TYPES.NUM, value: LAST_ANS });
+      else if (id in VARS) tokens.push({ type: TOKEN_TYPES.NUM, value: VARS[id] });
+      else throw new Error('Identificador desconocido: ' + id);
+      continue;
+    }
+
+    if (ch === '(') { tokens.push({ type: TOKEN_TYPES.LP }); i++; continue; }
+    if (ch === ')') { tokens.push({ type: TOKEN_TYPES.RP }); i++; continue; }
+    if (ch === ',') { tokens.push({ type: TOKEN_TYPES.COMMA }); i++; continue; }
+
+    // Operadores
+    if ('+-*/%^'.includes(ch)) {
+      tokens.push({ type: TOKEN_TYPES.OP, value: ch }); i++; continue;
+    }
+    // factorial sufijo
+    if (ch === '!') { tokens.push({ type: 'FACT' }); i++; continue; }
+
+    throw new Error('Carácter inesperado: ' + ch);
+  }
+
+  // Insertar multiplicación implícita: NUM/ID/RP/IMAG seguido de NUM/ID/LP/FUNC/IMAG
+  const out = [];
+  for (let k = 0; k < tokens.length; k++) {
+    out.push(tokens[k]);
+    if (k + 1 < tokens.length) {
+      const a = tokens[k], b = tokens[k+1];
+      const leftIsValue = a.type === TOKEN_TYPES.NUM || a.type === TOKEN_TYPES.ID ||
+                          a.type === TOKEN_TYPES.RP || a.type === 'IMAG';
+      const rightIsValue = b.type === TOKEN_TYPES.NUM || b.type === TOKEN_TYPES.ID ||
+                           b.type === TOKEN_TYPES.LP || b.type === TOKEN_TYPES.FUNC || b.type === 'IMAG';
+      if (leftIsValue && rightIsValue) {
+        out.push({ type: TOKEN_TYPES.OP, value: '*' });
+      }
+    }
+  }
+  return out;
+}
+
+/* ---------- Shunting-yard a RPN ---------- */
+const PREC = { '+': 1, '-': 1, '*': 2, '/': 2, '%': 2, '^': 4, 'u+': 3, 'u-': 3 };
+const RIGHT_ASSOC = { '^': true, 'u+': true, 'u-': true };
+
+function toRPN(tokens) {
+  const out = [];
+  const stack = [];
+  let prev = null;
+  for (const t of tokens) {
+    if (t.type === TOKEN_TYPES.NUM || t.type === 'IMAG') {
+      out.push(t);
+    } else if (t.type === TOKEN_TYPES.FUNC) {
+      stack.push(t);
+    } else if (t.type === TOKEN_TYPES.COMMA) {
+      while (stack.length && stack[stack.length-1].type !== TOKEN_TYPES.LP) out.push(stack.pop());
+      if (!stack.length) throw new Error('Error de paréntesis/coma');
+    } else if (t.type === TOKEN_TYPES.OP) {
+      // ¿Unario?
+      let op = t.value;
+      if ((op === '+' || op === '-') && (prev === null || prev.type === TOKEN_TYPES.OP || prev.type === TOKEN_TYPES.LP || prev.type === TOKEN_TYPES.COMMA)) {
+        op = 'u' + op;
+      }
+      const o1 = op;
+      while (stack.length) {
+        const top = stack[stack.length-1];
+        if (top.type === TOKEN_TYPES.FUNC) { out.push(stack.pop()); continue; }
+        if (top.type === TOKEN_TYPES.OP) {
+          const o2 = top.value;
+          if ((!RIGHT_ASSOC[o1] && PREC[o1] <= PREC[o2]) || (RIGHT_ASSOC[o1] && PREC[o1] < PREC[o2])) {
+            out.push(stack.pop()); continue;
+          }
+        }
+        break;
+      }
+      stack.push({ type: TOKEN_TYPES.OP, value: op });
+    } else if (t.type === TOKEN_TYPES.LP) {
+      stack.push(t);
+    } else if (t.type === TOKEN_TYPES.RP) {
+      while (stack.length && stack[stack.length-1].type !== TOKEN_TYPES.LP) out.push(stack.pop());
+      if (!stack.length) throw new Error('Paréntesis desbalanceados');
+      stack.pop();
+      if (stack.length && stack[stack.length-1].type === TOKEN_TYPES.FUNC) out.push(stack.pop());
+    } else if (t.type === 'FACT') {
+      out.push(t);
+    }
+    prev = t;
+  }
+  while (stack.length) {
+    const t = stack.pop();
+    if (t.type === TOKEN_TYPES.LP || t.type === TOKEN_TYPES.RP) throw new Error('Paréntesis desbalanceados');
+    out.push(t);
+  }
+  return out;
+}
+
+/* ---------- Evaluador RPN ---------- */
+function factorial(n) {
+  if (n < 0 || !Number.isInteger(n)) {
+    // gamma
+    return gamma(n + 1);
+  }
+  if (n > 170) return Infinity;
+  let r = 1;
+  for (let i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+function gamma(z) {
+  // Lanczos approx
+  if (z < 0.5) return Math.PI / (Math.sin(Math.PI * z) * gamma(1 - z));
+  z -= 1;
+  const g = 7;
+  const c = [
+    0.99999999999980993, 676.5203681218851, -1259.1392167224028,
+    771.32342877765313, -176.61502916214059, 12.507343278686905,
+    -0.13857109526572012, 9.9843695780195716e-6, 1.19825839466702e-7
+  ];
+  let x = c[0];
+  for (let i = 1; i < g + 2; i++) x += c[i] / (z + i);
+  const t = z + g + 0.5;
+  return Math.sqrt(2 * Math.PI) * Math.pow(t, z + 0.5) * Math.exp(-t) * x;
+}
+
+function nCr(n, r) {
+  if (r < 0 || r > n) return 0;
+  if (r === 0 || r === n) return 1;
+  r = Math.min(r, n - r);
+  let res = 1;
+  for (let i = 0; i < r; i++) {
+    res = res * (n - i) / (i + 1);
+  }
+  return Math.round(res);
+}
+function nPr(n, r) {
+  if (r < 0 || r > n) return 0;
+  let res = 1;
+  for (let i = 0; i < r; i++) res *= (n - i);
+  return res;
+}
+
+function evalRPN(rpn) {
+  const stack = [];
+  for (const t of rpn) {
+    if (t.type === TOKEN_TYPES.NUM) stack.push(C.from(t.value));
+    else if (t.type === 'IMAG') stack.push(t.value);
+    else if (t.type === 'FACT') {
+      const a = stack.pop();
+      if (!(a instanceof C) || !a.isReal()) throw new Error('Factorial requiere real');
+      stack.push(C.from(factorial(a.re)));
+    } else if (t.type === TOKEN_TYPES.OP) {
+      if (t.value === 'u+') {
+        const a = stack.pop(); stack.push(C.from(a));
+      } else if (t.value === 'u-') {
+        const a = stack.pop(); stack.push(a.neg());
+      } else {
+        const b = stack.pop(), a = stack.pop();
+        switch (t.value) {
+          case '+': stack.push(a.add(b)); break;
+          case '-': stack.push(a.sub(b)); break;
+          case '*': stack.push(a.mul(b)); break;
+          case '/': stack.push(a.div(b)); break;
+          case '%': {
+            if (!a.isReal() || !b.isReal()) throw new Error('mod requiere reales');
+            stack.push(C.from(a.re - Math.floor(a.re / b.re) * b.re));
+            break;
+          }
+          case '^': stack.push(a.pow(b)); break;
+        }
+      }
+    } else if (t.type === TOKEN_TYPES.FUNC) {
+      // Funciones pueden tener 1 o 2 args (log, nCr, nPr)
+      if (t.value === 'log' || t.value === 'nCr' || t.value === 'nPr') {
+        const b = stack.pop(), a = stack.pop();
+        if (!a.isReal() || !b.isReal()) throw new Error(t.value + ' requiere reales');
+        if (t.value === 'log') stack.push(C.from(Math.log(b.re) / Math.log(a.re)));
+        else if (t.value === 'nCr') stack.push(C.from(nCr(a.re, b.re)));
+        else stack.push(C.from(nPr(a.re, b.re)));
+      } else {
+        const a = stack.pop();
+        let r;
+        switch (t.value) {
+          case 'sin': r = a.isReal() ? Math.sin(toRad(a.re)) : a.mul(new C(0, toRad(1))).sinComplex(); break;
+          case 'cos': r = a.isReal() ? Math.cos(toRad(a.re)) : a.mul(new C(0, toRad(1))).cosComplex(); break;
+          case 'tan':
+            if (a.isReal()) r = Math.tan(toRad(a.re));
+            else { const s = a.mul(new C(0, toRad(1))).sinComplex(); const c = a.mul(new C(0, toRad(1))).cosComplex(); r = s.div(c); }
+            break;
+          case 'asin':
+            if (a.isReal() && Math.abs(a.re) <= 1) r = fromRad(Math.asin(a.re));
+            else {
+              // asin(z) = -i * ln(iz + sqrt(1-z^2))
+              const z = C.from(a);
+              const w = new C(0,1).mul(z).add(new C(1,0).sub(z.mul(z)).pow(new C(0.5,0)));
+              const lnw = complexLn(w);
+              r = new C(0,-1).mul(lnw);
+              r = new C(fromRad(r.re), fromRad(r.im));
+            }
+            break;
+          case 'acos':
+            if (a.isReal() && Math.abs(a.re) <= 1) r = fromRad(Math.acos(a.re));
+            else {
+              const z = C.from(a);
+              const w = z.add(z.mul(z).sub(new C(1,0)).pow(new C(0.5,0)).mul(new C(0,1)));
+              r = new C(0,-1).mul(complexLn(w));
+              r = new C(fromRad(r.re), fromRad(r.im));
+            }
+            break;
+          case 'atan':
+            if (a.isReal()) r = fromRad(Math.atan(a.re));
+            else {
+              const z = C.from(a);
+              const i = new C(0,1);
+              const w = i.sub(z).div(i.add(z));
+              r = new C(0,-0.5).mul(complexLn(w));
+              r = new C(fromRad(r.re), fromRad(r.im));
+            }
+            break;
+          case 'sinh': r = a.isReal() ? Math.sinh(a.re) : complexSinh(a); break;
+          case 'cosh': r = a.isReal() ? Math.cosh(a.re) : complexCosh(a); break;
+          case 'tanh': r = a.isReal() ? Math.tanh(a.re) : complexSinh(a).div(complexCosh(a)); break;
+          case 'asinh': r = a.isReal() ? Math.asinh(a.re) : complexAsinh(a); break;
+          case 'acosh': r = a.isReal() ? Math.acosh(a.re) : complexAcosh(a); break;
+          case 'atanh': r = a.isReal() ? Math.atanh(a.re) : complexAtanh(a); break;
+          case 'ln': r = complexLn(a); break;
+          case 'log10': r = complexLn(a).div(C.from(Math.LN10)); break;
+          case 'log2': r = complexLn(a).div(C.from(Math.LN2)); break;
+          case 'sqrt': r = a.pow(new C(0.5, 0)); break;
+          case 'cbrt': r = a.pow(new C(1/3, 0)); break;
+          case 'abs': r = C.from(a.abs()); break;
+          case 'exp': r = complexExp(a); break;
+          case 'ceil': r = a.isReal() ? Math.ceil(a.re) : a; break;
+          case 'floor': r = a.isReal() ? Math.floor(a.re) : a; break;
+          case 'round': r = a.isReal() ? Math.round(a.re) : a; break;
+          case 'sign': r = a.isReal() ? Math.sign(a.re) : a; break;
+          case 'factorial': r = a.isReal() ? factorial(a.re) : a; break;
+          case 'gamma': r = a.isReal() ? gamma(a.re) : a; break;
+          default: throw new Error('Función desconocida: ' + t.value);
+        }
+        stack.push(C.from(r));
+      }
+    }
+  }
+  if (stack.length !== 1) throw new Error('Expresión inválida');
+  return stack[0];
+}
+
+function complexLn(z) {
+  const r = z.abs();
+  const t = z.arg();
+  return new C(Math.log(r), t);
+}
+function complexExp(z) {
+  const ea = Math.exp(z.re);
+  return new C(ea * Math.cos(z.im), ea * Math.sin(z.im));
+}
+function complexSinh(z) {
+  // (e^z - e^-z)/2
+  const ep = complexExp(z);
+  const em = complexExp(z.neg());
+  return ep.sub(em).div(C.from(2));
+}
+function complexCosh(z) {
+  const ep = complexExp(z);
+  const em = complexExp(z.neg());
+  return ep.add(em).div(C.from(2));
+}
+function complexAsinh(z) {
+  // ln(z + sqrt(z^2+1))
+  const w = z.mul(z).add(C.from(1)).pow(new C(0.5,0)).add(z);
+  return complexLn(w);
+}
+function complexAcosh(z) {
+  const w = z.add(z.mul(z).sub(C.from(1)).pow(new C(0.5,0)));
+  return complexLn(w);
+}
+function complexAtanh(z) {
+  const a = C.from(1).add(z);
+  const b = C.from(1).sub(z);
+  return complexLn(a.div(b)).div(C.from(2));
+}
+
+/* ---------- API de evaluación ---------- */
+function evaluate(expr) {
+  if (!expr || !expr.trim()) throw new Error('Expresión vacía');
+  const tokens = tokenize(expr);
+  const rpn = toRPN(tokens);
+  return evalRPN(rpn);
+}
+
+/* =========================================================
+   Cálculo numérico
+   ========================================================= */
+function makeFn(expr) {
+  return function(x) {
+    const oldX = VARS.X;
+    VARS.X = x;
+    try {
+      const r = evaluate(expr);
+      if (r instanceof C) {
+        if (Math.abs(r.im) > 1e-8) throw new Error('f(x) produjo complejo');
+        return r.re;
+      }
+      return r;
+    } finally {
+      VARS.X = oldX;
+    }
+  };
+}
+
+function derivative(f, x, order = 1, h = 1e-6) {
+  if (order === 1) {
+    return (f(x + h) - f(x - h)) / (2 * h);
+  } else if (order === 2) {
+    return (f(x + h) - 2*f(x) + f(x - h)) / (h*h);
+  }
+  throw new Error('Orden no soportado');
+}
+
+function simpsonIntegral(f, a, b, n) {
+  if (n % 2 !== 0) n++;
+  const h = (b - a) / n;
+  let sum = f(a) + f(b);
+  for (let i = 1; i < n; i++) {
+    const x = a + i * h;
+    sum += (i % 2 === 0 ? 2 : 4) * f(x);
+  }
+  return sum * h / 3;
+}
+
+function newtonRaphson(f, x0, tol = 1e-10, maxIter = 100) {
+  let x = x0;
+  const hist = [];
+  for (let i = 0; i < maxIter; i++) {
+    const fx = f(x);
+    hist.push({ i, x, fx });
+    if (Math.abs(fx) < tol) return { root: x, iters: i + 1, hist, ok: true };
+    const dfx = derivative(f, x, 1, 1e-7);
+    if (Math.abs(dfx) < 1e-14) return { root: x, iters: i + 1, hist, ok: false, msg: 'Derivada cercana a cero' };
+    const nx = x - fx / dfx;
+    if (Math.abs(nx - x) < tol) {
+      x = nx;
+      hist.push({ i: i + 1, x, fx: f(x) });
+      return { root: x, iters: i + 2, hist, ok: true };
+    }
+    x = nx;
+  }
+  return { root: x, iters: maxIter, hist, ok: false, msg: 'Máx iter alcanzado' };
+}
+
+/* =========================================================
+   Matrices
+   ========================================================= */
+const Mat = {
+  zeros: (r, c) => Array.from({length: r}, () => Array(c).fill(0)),
+  identity: (n) => {
+    const m = Mat.zeros(n, n);
+    for (let i = 0; i < n; i++) m[i][i] = 1;
+    return m;
+  },
+  add: (A, B) => {
+    if (A.length !== B.length || A[0].length !== B[0].length) throw new Error('Dimensiones incompatibles');
+    return A.map((row, i) => row.map((v, j) => v + B[i][j]));
+  },
+  sub: (A, B) => Mat.add(A, B.map(r => r.map(v => -v))),
+  mul: (A, B) => {
+    const ra = A.length, ca = A[0].length, rb = B.length, cb = B[0].length;
+    if (ca !== rb) throw new Error('Dimensiones incompatibles para multiplicar');
+    const C = Mat.zeros(ra, cb);
+    for (let i = 0; i < ra; i++)
+      for (let j = 0; j < cb; j++) {
+        let s = 0;
+        for (let k = 0; k < ca; k++) s += A[i][k] * B[k][j];
+        C[i][j] = s;
+      }
+    return C;
+  },
+  scalar: (A, k) => A.map(r => r.map(v => v * k)),
+  transpose: (A) => A[0].map((_, j) => A.map(r => r[j])),
+  det: (A) => {
+    const n = A.length;
+    if (n !== A[0].length) throw new Error('Matriz debe ser cuadrada');
+    // LU con pivote
+    const M = A.map(r => r.slice());
+    let det = 1, sign = 1;
+    for (let i = 0; i < n; i++) {
+      let p = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+      if (p !== i) { [M[i], M[p]] = [M[p], M[i]]; sign *= -1; }
+      if (Math.abs(M[i][i]) < 1e-14) return 0;
+      det *= M[i][i];
+      for (let k = i + 1; k < n; k++) {
+        const f = M[k][i] / M[i][i];
+        for (let j = i; j < n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    return det * sign;
+  },
+  inverse: (A) => {
+    const n = A.length;
+    if (n !== A[0].length) throw new Error('Matriz debe ser cuadrada');
+    const M = A.map((r, i) => [...r, ...(Mat.identity(n)[i])]);
+    for (let i = 0; i < n; i++) {
+      let p = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+      if (Math.abs(M[p][i]) < 1e-14) throw new Error('Matriz singular');
+      [M[i], M[p]] = [M[p], M[i]];
+      const piv = M[i][i];
+      for (let j = 0; j < 2*n; j++) M[i][j] /= piv;
+      for (let k = 0; k < n; k++) {
+        if (k === i) continue;
+        const f = M[k][i];
+        for (let j = 0; j < 2*n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    return M.map(r => r.slice(n));
+  },
+  solve: (A, b) => {
+    // Ax = b, Gauss-Jordan
+    const n = A.length;
+    const M = A.map((r, i) => [...r, b[i]]);
+    for (let i = 0; i < n; i++) {
+      let p = i;
+      for (let k = i + 1; k < n; k++) if (Math.abs(M[k][i]) > Math.abs(M[p][i])) p = k;
+      if (Math.abs(M[p][i]) < 1e-14) throw new Error('Sistema singular o incompatible');
+      [M[i], M[p]] = [M[p], M[i]];
+      const piv = M[i][i];
+      for (let j = 0; j <= n; j++) M[i][j] /= piv;
+      for (let k = 0; k < n; k++) {
+        if (k === i) continue;
+        const f = M[k][i];
+        for (let j = 0; j <= n; j++) M[k][j] -= f * M[i][j];
+      }
+    }
+    return M.map(r => r[n]);
+  }
+};
+
+/* =========================================================
+   UI — Pestañas
+   ========================================================= */
+document.querySelectorAll('.tab').forEach(t => {
+  t.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+    t.classList.add('active');
+    const id = t.dataset.tab;
+    document.querySelectorAll('.panel').forEach(p => p.classList.add('hidden'));
+    document.getElementById('panel-' + id).classList.remove('hidden');
+    if (id === 'graph') requestAnimationFrame(() => resizeCanvas());
+  });
+});
+
+/* ---------- Científica ---------- */
+const sciExpr = document.getElementById('sciExpr');
+const sciResult = document.getElementById('sciResult');
+const sciInput = document.getElementById('sciInput');
+let currentExpr = '';
+
+function updateMemUI() {
+  for (const k of ['A','B','C','X','Y']) {
+    document.getElementById('mem' + k).textContent = fmt(VARS[k]);
+    document.querySelector(`input[data-var="${k}"]`).value = fmt(VARS[k]);
+  }
+  document.getElementById('lastAns').textContent = formatValue(LAST_ANS);
+  document.getElementById('sideLast').textContent = formatValue(LAST_ANS);
+}
+
+function setSciResult(val, expr) {
+  LAST_ANS = val;
+  sciExpr.textContent = expr || '\u00A0';
+  sciResult.textContent = formatValue(val);
+  updateMemUI();
+  addHistory(expr, formatValue(val));
+}
+
+function sciError(msg) {
+  sciResult.textContent = 'Error';
+  sciResult.style.color = 'var(--err)';
+  sciExpr.textContent = msg;
+  setTimeout(() => { sciResult.style.color = ''; }, 1500);
+  toast('⚠ ' + msg, 'err');
+}
+
+document.querySelectorAll('[data-ins]').forEach(b => {
+  b.addEventListener('click', () => {
+    currentExpr += b.dataset.ins;
+    sciInput.value = currentExpr;
+    sciExpr.textContent = currentExpr || '\u00A0';
+  });
+});
+
+document.querySelectorAll('[data-action]').forEach(b => {
+  b.addEventListener('click', () => {
+    const a = b.dataset.action;
+    if (a === 'clear') { currentExpr = ''; sciInput.value = ''; sciExpr.textContent = '\u00A0'; sciResult.textContent = '0'; }
+    else if (a === 'back') { currentExpr = currentExpr.slice(0, -1); sciInput.value = currentExpr; sciExpr.textContent = currentExpr || '\u00A0'; }
+    else if (a === 'equals') { doSciEval(); }
+  });
+});
+
+document.getElementById('sciEval').addEventListener('click', doSciEval);
+sciInput.addEventListener('input', e => {
+  currentExpr = e.target.value;
+  sciExpr.textContent = currentExpr || '\u00A0';
+});
+sciInput.addEventListener('keydown', e => {
+  if (e.key === 'Enter') doSciEval();
+});
+
+function doSciEval() {
+  try {
+    const expr = sciInput.value.trim();
+    if (!expr) return;
+    const r = evaluate(expr);
+    setSciResult(r, expr);
+  } catch (err) {
+    sciError(err.message);
+  }
+}
+
+document.querySelectorAll('[data-sample]').forEach(b => {
+  b.addEventListener('click', () => {
+    currentExpr = b.dataset.sample;
+    sciInput.value = currentExpr;
+    sciExpr.textContent = currentExpr;
+    doSciEval();
+  });
+});
+
+/* Ángulo */
+document.querySelectorAll('[data-angle]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-angle]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    ANGLE_MODE = b.dataset.angle;
+    document.getElementById('angleBadge').textContent = ANGLE_MODE;
+  });
+});
+
+/* Memoria: store/recall/add/clear */
+document.querySelectorAll('[data-memact]').forEach(b => {
+  b.addEventListener('click', () => {
+    const k = document.getElementById('memSelect').value;
+    const act = b.dataset.memact;
+    const v = (LAST_ANS instanceof C) ? (LAST_ANS.isReal() ? LAST_ANS.re : 0) : Number(LAST_ANS);
+    if (act === 'store') VARS[k] = v;
+    else if (act === 'recall') { LAST_ANS = VARS[k]; sciInput.value = k; currentExpr = k; sciExpr.textContent = k; sciResult.textContent = fmt(VARS[k]); }
+    else if (act === 'add') VARS[k] = (VARS[k] || 0) + v;
+    else if (act === 'clear') VARS[k] = 0;
+    updateMemUI();
+  });
+});
+
+document.querySelectorAll('[data-mem]').forEach(b => {
+  b.addEventListener('click', () => {
+    const k = b.dataset.mem;
+    currentExpr += k;
+    sciInput.value = currentExpr;
+    sciExpr.textContent = currentExpr;
+  });
+});
+
+document.querySelectorAll('input[data-var]').forEach(inp => {
+  inp.addEventListener('change', () => {
+    const k = inp.dataset.var;
+    const v = parseFloat(inp.value);
+    VARS[k] = isNaN(v) ? 0 : v;
+    updateMemUI();
+  });
+});
+
+/* ---------- Cálculo ---------- */
+document.getElementById('derivBtn').addEventListener('click', () => {
+  const out = document.getElementById('derivOut');
+  try {
+    const fn = makeFn(document.getElementById('derivFn').value);
+    const x = parseFloat(document.getElementById('derivX').value);
+    const order = parseInt(document.getElementById('derivOrder').value);
+    const val = derivative(fn, x, order);
+    out.innerHTML = `<div class="ok-box">f${"'".repeat(order)}(${fmt(x)}) = <b>${fmt(val)}</b></div>`;
+    addHistory(`d${"'".repeat(order)}/dx [${document.getElementById('derivFn').value}] @ x=${fmt(x)}`, fmt(val));
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+document.getElementById('intBtn').addEventListener('click', () => {
+  const out = document.getElementById('intOut');
+  try {
+    const fn = makeFn(document.getElementById('intFn').value);
+    const a = parseFloat(document.getElementById('intA').value);
+    const b = parseFloat(document.getElementById('intB').value);
+    let n = parseInt(document.getElementById('intN').value);
+    if (n % 2) n++;
+    const val = simpsonIntegral(fn, a, b, n);
+    out.innerHTML = `<div class="ok-box">∫<sub>${fmt(a)}</sub><sup>${fmt(b)}</sup> f(x) dx ≈ <b>${fmt(val)}</b> <span style="color:var(--muted);font-size:11px">(n=${n})</span></div>`;
+    addHistory(`∫[${a},${b}] ${document.getElementById('intFn').value} dx`, fmt(val));
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+document.getElementById('rootBtn').addEventListener('click', () => {
+  const out = document.getElementById('rootOut');
+  try {
+    const fn = makeFn(document.getElementById('rootFn').value);
+    const x0 = parseFloat(document.getElementById('rootX').value);
+    const tol = parseFloat(document.getElementById('rootTol').value);
+    const max = parseInt(document.getElementById('rootMax').value);
+    const r = newtonRaphson(fn, x0, tol, max);
+    let html = '';
+    if (r.ok) html += `<div class="ok-box">Raíz encontrada: <b>x = ${fmt(r.root)}</b> en ${r.iters} iteraciones</div>`;
+    else html += `<div class="err-box">${r.msg}. Último x = ${fmt(r.root)}</div>`;
+    html += `<div class="mt-2 text-xs" style="color:var(--muted)">Iteraciones:</div><div class="mono text-xs max-h-40 overflow-y-auto scroll">`;
+    r.hist.slice(0, 30).forEach(h => { html += `<div>#${h.i} x=${fmt(h.x)} f(x)=${fmt(h.fx)}</div>`; });
+    html += '</div>';
+    out.innerHTML = html;
+    if (r.ok) addHistory(`root(${document.getElementById('rootFn').value})`, fmt(r.root));
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+/* ---------- Matrices ---------- */
+let matA = Mat.zeros(3, 3);
+let matB = Mat.zeros(3, 3);
+
+function buildMatrices() {
+  const ar = +document.getElementById('matAR').value, ac = +document.getElementById('matAC').value;
+  const br = +document.getElementById('matBR').value, bc = +document.getElementById('matBC').value;
+  matA = Mat.zeros(ar, ac);
+  matB = Mat.zeros(br, bc);
+  renderMatrix('matAGrid', matA, 'A');
+  renderMatrix('matBGrid', matB, 'B');
+}
+
+function renderMatrix(id, M, name) {
+  const grid = document.getElementById(id);
+  grid.innerHTML = '';
+  grid.style.gridTemplateColumns = `repeat(${M[0].length}, 1fr)`;
+  for (let i = 0; i < M.length; i++) {
+    for (let j = 0; j < M[0].length; j++) {
+      const inp = document.createElement('input');
+      inp.className = 'matrix-cell';
+      inp.value = M[i][j];
+      inp.dataset.m = name;
+      inp.dataset.i = i;
+      inp.dataset.j = j;
+      inp.addEventListener('change', () => {
+        const v = parseFloat(inp.value);
+        if (name === 'A') matA[i][j] = isNaN(v) ? 0 : v;
+        else matB[i][j] = isNaN(v) ? 0 : v;
+      });
+      grid.appendChild(inp);
+    }
+  }
+}
+
+function readMatrixFromGrid(name) {
+  const cells = document.querySelectorAll(`input[data-m="${name}"]`);
+  const rows = +document.getElementById(`mat${name}R`).value;
+  const cols = +document.getElementById(`mat${name}C`).value;
+  const M = Mat.zeros(rows, cols);
+  cells.forEach(c => {
+    const i = +c.dataset.i, j = +c.dataset.j;
+    M[i][j] = parseFloat(c.value) || 0;
+  });
+  return M;
+}
+
+document.getElementById('matBuild').addEventListener('click', buildMatrices);
+document.getElementById('matRandom').addEventListener('click', () => {
+  const ar = +document.getElementById('matAR').value, ac = +document.getElementById('matAC').value;
+  const br = +document.getElementById('matBR').value, bc = +document.getElementById('matBC').value;
+  matA = Array.from({length: ar}, () => Array.from({length: ac}, () => Math.round((Math.random()*20-10))));
+  matB = Array.from({length: br}, () => Array.from({length: bc}, () => Math.round((Math.random()*20-10))));
+  renderMatrix('matAGrid', matA, 'A');
+  renderMatrix('matBGrid', matB, 'B');
+});
+document.getElementById('matIdentity').addEventListener('click', () => {
+  const n = Math.min(+document.getElementById('matAR').value, +document.getElementById('matAC').value);
+  matA = Mat.identity(n);
+  renderMatrix('matAGrid', matA, 'A');
+});
+
+function matToString(M) {
+  return M.map(r => '[ ' + r.map(v => fmt(v).padStart(10)).join(' ') + ' ]').join('\n');
+}
+
+function renderMatrixHTML(M) {
+  let html = '<div class="mono text-xs p-2 rounded-lg" style="background:#0b1022;border:1px solid var(--border);overflow-x:auto;white-space:pre">';
+  html += matToString(M);
+  html += '</div>';
+  return html;
+}
+
+document.querySelectorAll('[data-matop]').forEach(b => {
+  b.addEventListener('click', () => {
+    const out = document.getElementById('matOut');
+    try {
+      const A = readMatrixFromGrid('A');
+      const B = readMatrixFromGrid('B');
+      const op = b.dataset.matop;
+      let R, label;
+      switch (op) {
+        case 'add': R = Mat.add(A, B); label = 'A + B'; break;
+        case 'sub': R = Mat.sub(A, B); label = 'A − B'; break;
+        case 'mul': R = Mat.mul(A, B); label = 'A × B'; break;
+        case 'scalarA': {
+          const k = parseFloat(prompt('Escalar k:', '2'));
+          if (isNaN(k)) return;
+          R = Mat.scalar(A, k); label = `${k}·A`; break;
+        }
+        case 'transA': R = Mat.transpose(A); label = 'Aᵀ'; break;
+        case 'transB': R = Mat.transpose(B); label = 'Bᵀ'; break;
+        case 'detA': {
+          const d = Mat.det(A);
+          out.innerHTML = `<div class="ok-box">det(A) = <b>${fmt(d)}</b></div>`;
+          addHistory(`det(A)`, fmt(d));
+          return;
+        }
+        case 'detB': {
+          const d = Mat.det(B);
+          out.innerHTML = `<div class="ok-box">det(B) = <b>${fmt(d)}</b></div>`;
+          addHistory(`det(B)`, fmt(d));
+          return;
+        }
+        case 'invA': R = Mat.inverse(A); label = 'A⁻¹'; break;
+        case 'invB': R = Mat.inverse(B); label = 'B⁻¹'; break;
+        case 'solve': {
+          // Ax = b, b = última columna de B
+          const n = A.length;
+          if (B[0].length !== 1 && B[0].length !== n) throw new Error('B debe ser vector columna compatible');
+          const bvec = B.map(r => r[0]);
+          const x = Mat.solve(A, bvec);
+          out.innerHTML = `<div class="ok-box">Solución x:</div>` + renderMatrixHTML(x.map(v => [v]));
+          addHistory(`Ax=b`, x.map(fmt).join(','));
+          return;
+        }
+      }
+      out.innerHTML = `<div class="ok-box">${label} =</div>` + renderMatrixHTML(R);
+      addHistory(label, matToString(R));
+    } catch (e) {
+      out.innerHTML = `<div class="err-box">${e.message}</div>`;
+    }
+  });
+});
+
+buildMatrices();
+
+/* ---------- Gráfico ---------- */
+const canvas = document.getElementById('graphCanvas');
+const ctx = canvas.getContext('2d');
+const COLORS = ['#4f8cff', '#ff5c7c', '#22d3a8', '#f5a524', '#7c5cff', '#ff9f43'];
+let fnList = [
+  { expr: 'sin(x)', color: COLORS[0], visible: true },
+  { expr: 'x^2/5', color: COLORS[1], visible: true },
+];
+let view = { cx: 0, cy: 0, scale: 40 }; // scale = px por unidad
+let showGrid = true;
+
+function resizeCanvas() {
+  const rect = canvas.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  canvas.width = rect.width * dpr;
+  canvas.height = 520 * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  drawGraph();
+}
+window.addEventListener('resize', resizeCanvas);
+
+function worldToScreen(x, y) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  return [w/2 + (x - view.cx) * view.scale, h/2 - (y - view.cy) * view.scale];
+}
+function screenToWorld(sx, sy) {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  return [(sx - w/2) / view.scale + view.cx, -(sy - h/2) / view.scale + view.cy];
+}
+
+function drawGraph() {
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  ctx.clearRect(0, 0, w, h);
+  ctx.fillStyle = '#070b18';
+  ctx.fillRect(0, 0, w, h);
+
+  const [xMin] = screenToWorld(0, 0);
+  const [xMax] = screenToWorld(w, 0);
+  const [, yMax] = screenToWorld(0, 0);
+  const [, yMin] = screenToWorld(0, h);
+
+  // Grid
+  if (showGrid) {
+    const step = niceStep((xMax - xMin) / 10);
+    ctx.strokeStyle = 'rgba(255,255,255,0.05)';
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+      const [sx] = worldToScreen(x, 0);
+      ctx.moveTo(sx, 0); ctx.lineTo(sx, h);
+    }
+    for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) {
+      const [, sy] = worldToScreen(0, y);
+      ctx.moveTo(0, sy); ctx.lineTo(w, sy);
+    }
+    ctx.stroke();
+
+    // Etiquetas
+    ctx.fillStyle = '#4a5578';
+    ctx.font = '11px JetBrains Mono, monospace';
+    for (let x = Math.ceil(xMin / step) * step; x <= xMax; x += step) {
+      if (Math.abs(x) < step/2) continue;
+      const [sx, sy] = worldToScreen(x, 0);
+      ctx.fillText(fmtAxis(x), sx + 2, Math.min(h - 4, Math.max(12, sy + 12)));
+    }
+    for (let y = Math.ceil(yMin / step) * step; y <= yMax; y += step) {
+      if (Math.abs(y) < step/2) continue;
+      const [sx, sy] = worldToScreen(0, y);
+      ctx.fillText(fmtAxis(y), Math.max(4, Math.min(w - 30, sx + 4)), sy - 2);
+    }
+  }
+
+  // Ejes
+  ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  const [ax0, ay0] = worldToScreen(0, 0);
+  ctx.moveTo(0, ay0); ctx.lineTo(w, ay0);
+  ctx.moveTo(ax0, 0); ctx.lineTo(ax0, h);
+  ctx.stroke();
+
+  // Funciones
+  fnList.forEach((fn, idx) => {
+    if (!fn.visible) return;
+    let f;
+    try { f = makeFn(fn.expr); } catch { return; }
+    ctx.strokeStyle = fn.color;
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    let started = false, prevY = null;
+    const samples = w;
+    for (let px = 0; px <= samples; px++) {
+      const [x] = screenToWorld(px, 0);
+      let y;
+      try { y = f(x); } catch { y = NaN; }
+      if (!isFinite(y)) { started = false; prevY = null; continue; }
+      const [, sy] = worldToScreen(x, y);
+      // salto asíntota
+      if (prevY !== null && Math.abs(sy - prevY) > h * 1.5) started = false;
+      if (!started) { ctx.moveTo(px, sy); started = true; }
+      else ctx.lineTo(px, sy);
+      prevY = sy;
+    }
+    ctx.stroke();
+  });
+}
+
+function niceStep(rough) {
+  const pow = Math.pow(10, Math.floor(Math.log10(rough)));
+  const n = rough / pow;
+  let s;
+  if (n < 1.5) s = 1;
+  else if (n < 3) s = 2;
+  else if (n < 7) s = 5;
+  else s = 10;
+  return s * pow;
+}
+function fmtAxis(v) {
+  if (Math.abs(v) < 1e-10) return '0';
+  if (Math.abs(v) >= 1e4 || Math.abs(v) < 1e-2) return v.toExponential(1);
+  return parseFloat(v.toPrecision(4)).toString();
+}
+
+function renderFnList() {
+  const list = document.getElementById('fnList');
+  list.innerHTML = '';
+  fnList.forEach((fn, idx) => {
+    const row = document.createElement('div');
+    row.className = 'fn-row';
+    row.innerHTML = `
+      <div class="color-dot" style="background:${fn.color}"></div>
+      <input class="input mono" value="${fn.expr}" data-idx="${idx}" />
+      <button class="btn sm ghost" data-toggle="${idx}">${fn.visible ? '👁' : '—'}</button>
+      <button class="btn sm danger" data-del="${idx}">×</button>
+    `;
+    list.appendChild(row);
+  });
+  list.querySelectorAll('input').forEach(inp => {
+    inp.addEventListener('input', () => {
+      fnList[+inp.dataset.idx].expr = inp.value;
+      drawGraph();
+    });
+  });
+  list.querySelectorAll('[data-toggle]').forEach(b => {
+    b.addEventListener('click', () => {
+      fnList[+b.dataset.toggle].visible = !fnList[+b.dataset.toggle].visible;
+      renderFnList();
+      drawGraph();
+    });
+  });
+  list.querySelectorAll('[data-del]').forEach(b => {
+    b.addEventListener('click', () => {
+      fnList.splice(+b.dataset.del, 1);
+      renderFnList();
+      drawGraph();
+    });
+  });
+}
+
+document.getElementById('addFn').addEventListener('click', () => {
+  fnList.push({ expr: 'x', color: COLORS[fnList.length % COLORS.length], visible: true });
+  renderFnList();
+  drawGraph();
+});
+document.getElementById('resetView').addEventListener('click', () => {
+  view = { cx: 0, cy: 0, scale: 40 };
+  drawGraph();
+});
+document.getElementById('toggleGrid').addEventListener('click', () => {
+  showGrid = !showGrid;
+  drawGraph();
+});
+
+// Pan & zoom
+let dragging = false, lastX = 0, lastY = 0;
+canvas.addEventListener('mousedown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+window.addEventListener('mouseup', () => dragging = false);
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const [wx, wy] = screenToWorld(sx, sy);
+  document.getElementById('cursorInfo').textContent = `x: ${fmtAxis(wx)}  y: ${fmtAxis(wy)}`;
+  if (dragging) {
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    view.cx -= dx / view.scale;
+    view.cy += dy / view.scale;
+    lastX = e.clientX; lastY = e.clientY;
+    drawGraph();
+  }
+});
+canvas.addEventListener('mouseleave', () => {
+  document.getElementById('cursorInfo').textContent = 'x: — y: —';
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const rect = canvas.getBoundingClientRect();
+  const sx = e.clientX - rect.left, sy = e.clientY - rect.top;
+  const [wx, wy] = screenToWorld(sx, sy);
+  const factor = e.deltaY < 0 ? 1.15 : 1/1.15;
+  view.scale *= factor;
+  view.scale = Math.max(0.5, Math.min(10000, view.scale));
+  // Mantener el punto bajo el cursor
+  const [nwx, nwy] = screenToWorld(sx, sy);
+  view.cx += wx - nwx;
+  view.cy += wy - nwy;
+  drawGraph();
+}, { passive: false });
+canvas.addEventListener('dblclick', () => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = event.clientX - rect.left, sy = event.clientY - rect.top;
+  const [wx, wy] = screenToWorld(sx, sy);
+  view.cx = wx; view.cy = wy;
+  drawGraph();
+});
+
+document.getElementById('findIntersections').addEventListener('click', () => {
+  const out = document.getElementById('intersectionsOut');
+  const visible = fnList.filter(f => f.visible);
+  if (visible.length < 2) { out.innerHTML = '<div class="err-box">Necesitas al menos 2 funciones visibles</div>'; return; }
+  const results = [];
+  const [xMin] = screenToWorld(0, 0);
+  const [xMax] = screenToWorld(canvas.clientWidth, 0);
+  const steps = 500;
+  const dx = (xMax - xMin) / steps;
+  for (let a = 0; a < visible.length; a++) {
+    for (let b = a + 1; b < visible.length; b++) {
+      let fa, fb;
+      try { fa = makeFn(visible[a].expr); fb = makeFn(visible[b].expr); } catch { continue; }
+      for (let i = 0; i < steps; i++) {
+        const x1 = xMin + i * dx, x2 = x1 + dx;
+        let d1, d2;
+        try { d1 = fa(x1) - fb(x1); d2 = fa(x2) - fb(x2); } catch { continue; }
+        if (!isFinite(d1) || !isFinite(d2)) continue;
+        if (d1 * d2 <= 0) {
+          // bisección
+          let lo = x1, hi = x2;
+          for (let k = 0; k < 60; k++) {
+            const mid = (lo + hi) / 2;
+            const dm = fa(mid) - fb(mid);
+            if (dm * (fa(lo) - fb(lo)) <= 0) hi = mid; else lo = mid;
+          }
+          const xr = (lo + hi) / 2;
+          const yr = fa(xr);
+          results.push({ x: xr, y: yr, f1: visible[a].expr, f2: visible[b].expr });
+        }
+      }
+    }
+  }
+  if (!results.length) { out.innerHTML = '<div class="err-box">No se encontraron cortes en el rango visible</div>'; return; }
+  let html = '<div class="ok-box">Puntos de corte:</div><div class="mono text-xs mt-2">';
+  results.slice(0, 30).forEach(r => {
+    html += `<div>(${fmt(r.x)}, ${fmt(r.y)}) — ${r.f1} ∩ ${r.f2}</div>`;
+  });
+  html += '</div>';
+  out.innerHTML = html;
+});
+
+renderFnList();
+setTimeout(resizeCanvas, 50);
+
+/* ---------- Programador ---------- */
+let PROG_BASE = 'DEC';
+let PROG_VALUE = 255n;
+const MASK64 = (1n << 64n) - 1n;
+
+function toSigned64(n) {
+  n = BigInt(n) & MASK64;
+  if (n >= (1n << 63n)) n -= (1n << 64n);
+  return n;
+}
+
+function updateProgUI() {
+  const v = PROG_VALUE;
+  const uv = v & MASK64; // unsigned view
+  document.getElementById('outDec').textContent = toSigned64(v).toString();
+  document.getElementById('outHex').textContent = uv.toString(16).toUpperCase();
+  document.getElementById('outOct').textContent = uv.toString(8);
+  document.getElementById('outBin').textContent = uv.toString(2).padStart(64, '0');
+  renderBits(uv);
+}
+
+function renderBits(uv) {
+  const bv = document.getElementById('bitView');
+  bv.innerHTML = '';
+  const bin = uv.toString(2).padStart(64, '0');
+  for (let i = 0; i < 64; i++) {
+    if (i > 0 && i % 4 === 0) {
+      const sep = document.createElement('div');
+      sep.className = 'bit-nibble-sep';
+      bv.appendChild(sep);
+    }
+    const cell = document.createElement('div');
+    cell.className = 'bit-cell ' + (bin[i] === '1' ? 'bit-1' : 'bit-0');
+    cell.textContent = bin[i];
+    cell.style.width = '12px';
+    bv.appendChild(cell);
+  }
+}
+
+document.getElementById('progInput').addEventListener('input', e => {
+  const val = e.target.value.trim();
+  try {
+    let n;
+    if (PROG_BASE === 'BIN') n = BigInt('0b' + (val || '0'));
+    else if (PROG_BASE === 'OCT') n = BigInt('0o' + (val || '0'));
+    else if (PROG_BASE === 'HEX') n = BigInt('0x' + (val || '0'));
+    else n = BigInt(val || '0');
+    PROG_VALUE = n & MASK64;
+    updateProgUI();
+  } catch {}
+});
+
+document.querySelectorAll('[data-base]').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('[data-base]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    PROG_BASE = b.dataset.base;
+    const inp = document.getElementById('progInput');
+    const uv = PROG_VALUE & MASK64;
+    if (PROG_BASE === 'BIN') inp.value = uv.toString(2);
+    else if (PROG_BASE === 'OCT') inp.value = uv.toString(8);
+    else if (PROG_BASE === 'HEX') inp.value = uv.toString(16).toUpperCase();
+    else inp.value = toSigned64(PROG_VALUE).toString();
+  });
+});
+
+document.querySelectorAll('[data-bitop]').forEach(b => {
+  b.addEventListener('click', () => {
+    const out = document.getElementById('progOut');
+    try {
+      const bInput = document.getElementById('progB').value.trim();
+      let B;
+      if (PROG_BASE === 'BIN') B = BigInt('0b' + (bInput || '0'));
+      else if (PROG_BASE === 'OCT') B = BigInt('0o' + (bInput || '0'));
+      else if (PROG_BASE === 'HEX') B = BigInt('0x' + (bInput || '0'));
+      else B = BigInt(bInput || '0');
+      const A = PROG_VALUE;
+      let R;
+      const op = b.dataset.bitop;
+      switch (op) {
+        case 'and': R = A & B; break;
+        case 'or': R = A | B; break;
+        case 'xor': R = A ^ B; break;
+        case 'not': R = ~A; break;
+        case 'nand': R = ~(A & B); break;
+        case 'nor': R = ~(A | B); break;
+        case 'shl': R = A << (B & 63n); break;
+        case 'shr': R = A >> (B & 63n); break;
+      }
+      PROG_VALUE = R & MASK64;
+      updateProgUI();
+      document.getElementById('progInput').value = (PROG_BASE === 'DEC') ? toSigned64(PROG_VALUE).toString()
+        : (PROG_BASE === 'HEX') ? (PROG_VALUE & MASK64).toString(16).toUpperCase()
+        : (PROG_BASE === 'OCT') ? (PROG_VALUE & MASK64).toString(8)
+        : (PROG_VALUE & MASK64).toString(2);
+      out.innerHTML = `<div class="ok-box">Resultado: ${toSigned64(PROG_VALUE).toString()} (0x${(PROG_VALUE & MASK64).toString(16).toUpperCase()})</div>`;
+      addHistory(`A ${op} B`, toSigned64(PROG_VALUE).toString());
+    } catch (e) {
+      out.innerHTML = `<div class="err-box">${e.message}</div>`;
+    }
+  });
+});
+
+updateProgUI();
+
+/* ---------- Finanzas ---------- */
+document.getElementById('finCompound').addEventListener('click', () => {
+  const out = document.getElementById('finCompoundOut');
+  try {
+    const P = parseFloat(document.getElementById('finP').value);
+    const r = parseFloat(document.getElementById('finR').value) / 100;
+    const t = parseFloat(document.getElementById('finT').value);
+    const n = parseFloat(document.getElementById('finN').value);
+    const pmt = parseFloat(document.getElementById('finPmt').value) || 0;
+    const compound = P * Math.pow(1 + r/n, n*t);
+    const futurePmt = pmt * ((Math.pow(1 + r/n, n*t) - 1) / (r/n));
+    const total = compound + futurePmt;
+    const interest = total - P - pmt * n * t;
+    out.innerHTML = `
+      <div class="ok-box">
+        Monto final: <b>${fmt(total)}</b><br>
+        Capital compuesto: <b>${fmt(compound)}</b><br>
+        Aportaciones futuras: <b>${fmt(futurePmt)}</b><br>
+        Intereses ganados: <b>${fmt(interest)}</b>
+      </div>`;
+    addHistory('Interés compuesto', fmt(total));
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+document.getElementById('loanBtn').addEventListener('click', () => {
+  const out = document.getElementById('loanOut');
+  try {
+    const P = parseFloat(document.getElementById('loanP').value);
+    const r = parseFloat(document.getElementById('loanR').value) / 100;
+    const t = parseFloat(document.getElementById('loanT').value);
+    const n = parseFloat(document.getElementById('loanN').value);
+    const i = r / n;
+    const np = n * t;
+    const pmt = P * i / (1 - Math.pow(1 + i, -np));
+    const total = pmt * np;
+    out.innerHTML = `
+      <div class="ok-box">
+        Cuota periódica: <b>${fmt(pmt)}</b><br>
+        Total pagado: <b>${fmt(total)}</b><br>
+        Total intereses: <b>${fmt(total - P)}</b>
+      </div>`;
+    addHistory('Préstamo', fmt(pmt));
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+document.getElementById('cfBtn').addEventListener('click', () => {
+  const out = document.getElementById('cfOut');
+  try {
+    const flows = document.getElementById('cfFlows').value.split(',').map(s => parseFloat(s.trim()));
+    const rate = parseFloat(document.getElementById('cfRate').value) / 100;
+    if (flows.some(isNaN)) throw new Error('Flujos inválidos');
+    // VAN
+    let npv = 0;
+    for (let i = 0; i < flows.length; i++) npv += flows[i] / Math.pow(1 + rate, i);
+    // Payback
+    let acc = 0, payback = -1;
+    for (let i = 0; i < flows.length; i++) {
+      const prev = acc;
+      acc += flows[i];
+      if (acc >= 0 && prev < 0) {
+        payback = i - 1 + (-prev) / flows[i];
+        break;
+      }
+    }
+    // TIR (bisección)
+    let lo = -0.99, hi = 10;
+    for (let k = 0; k < 100; k++) {
+      const mid = (lo + hi) / 2;
+      let v = 0;
+      for (let i = 0; i < flows.length; i++) v += flows[i] / Math.pow(1 + mid, i);
+      if (v > 0) lo = mid; else hi = mid;
+    }
+    const tir = (lo + hi) / 2;
+    out.innerHTML = `
+      <div class="ok-box">
+        VAN (tasa ${fmt(rate*100)}%): <b>${fmt(npv)}</b><br>
+        TIR: <b>${fmt(tir*100)}%</b><br>
+        Payback: <b>${payback < 0 ? 'No recuperado' : fmt(payback) + ' períodos'}</b>
+      </div>`;
+    addHistory('VAN/TIR', `VAN=${fmt(npv)} TIR=${fmt(tir*100)}%`);
+  } catch (e) { out.innerHTML = `<div class="err-box">${e.message}</div>`; }
+});
+
+/* ---------- Historial ---------- */
+function addHistory(expr, result) {
+  HISTORY.unshift({ expr, result, t: Date.now() });
+  if (HISTORY.length > 200) HISTORY.length = 200;
+  localStorage.setItem('nexushist', JSON.stringify(HISTORY));
+  renderHistory();
+}
+
+function renderHistory() {
+  const list = document.getElementById('histList');
+  list.innerHTML = '';
+  if (!HISTORY.length) {
+    list.innerHTML = '<div class="text-xs" style="color:var(--muted)">Sin operaciones aún.</div>';
+    return;
+  }
+  HISTORY.forEach((h, idx) => {
+    const item = document.createElement('div');
+    item.className = 'hist-item';
+    item.innerHTML = `<div class="hist-expr">${escapeHtml(h.expr)}</div><div class="hist-res">= ${escapeHtml(h.result)}</div>`;
+    item.addEventListener('click', () => {
+      // Intentar reutilizar como resultado
+      currentExpr = h.result;
+      sciInput.value = h.result;
+      sciExpr.textContent = h.result;
+      toast('Resultado cargado en entrada');
+    });
+    list.appendChild(item);
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+document.getElementById('histClear').addEventListener('click', () => {
+  if (!confirm('¿Borrar todo el historial?')) return;
+  HISTORY.length = 0;
+  localStorage.removeItem('nexushist');
+  renderHistory();
+});
+
+document.getElementById('histExport').addEventListener('click', () => {
+  const data = HISTORY.map(h => `${h.expr} = ${h.result}`).join('\n');
+  const blob = new Blob([data], { type: 'text/plain' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = 'nexushist.txt'; a.click();
+  URL.revokeObjectURL(url);
+});
+
+renderHistory();
+
+/* ---------- Constantes UI ---------- */
+document.getElementById('cPi').textContent = Math.PI.toFixed(8);
+document.getElementById('cE').textContent = Math.E.toFixed(8);
+document.getElementById('cPhi').textContent = PHI.toFixed(8);
+document.getElementById('cS2').textContent = Math.SQRT2.toFixed(8);
+
+/* ---------- Toast ---------- */
+function toast(msg, type = 'ok') {
+  const t = document.createElement('div');
+  t.className = 'toast';
+  t.style.borderColor = type === 'err' ? 'var(--err)' : 'var(--ok)';
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2200);
+}
+
+/* ---------- Atajos de teclado globales ---------- */
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+  if (e.key === 'Escape') {
+    currentExpr = ''; sciInput.value = ''; sciExpr.textContent = '\u00A0'; sciResult.textContent = '0';
+  }
+});
+
+/* Init */
+updateMemUI();
+</script>
+</body>
+</html>
+```
